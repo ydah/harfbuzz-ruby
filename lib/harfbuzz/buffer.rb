@@ -333,29 +333,67 @@ module HarfBuzz
     def each_glyph
       return enum_for(__method__) { length } unless block_given?
 
-      info_length_ptr = FFI::MemoryPointer.new(:uint)
-      infos_ptr = C.hb_buffer_get_glyph_infos(@ptr, info_length_ptr)
-      position_length_ptr = FFI::MemoryPointer.new(:uint)
-      positions_ptr = C.hb_buffer_get_glyph_positions(@ptr, position_length_ptr)
+      with_glyph_data do |infos_ptr, positions_ptr, count|
+        i = 0
+        while i < count
+          info_offset = i * GLYPH_INFO_SIZE
+          position_offset = i * GLYPH_POSITION_SIZE
 
-      return self if infos_ptr.null? || positions_ptr.null?
+          yield infos_ptr.get_uint32(info_offset + GLYPH_INFO_CODEPOINT_OFFSET),
+                infos_ptr.get_uint32(info_offset + GLYPH_INFO_CLUSTER_OFFSET),
+                positions_ptr.get_int32(position_offset + GLYPH_POSITION_X_ADVANCE_OFFSET),
+                positions_ptr.get_int32(position_offset + GLYPH_POSITION_Y_ADVANCE_OFFSET),
+                positions_ptr.get_int32(position_offset + GLYPH_POSITION_X_OFFSET_OFFSET),
+                positions_ptr.get_int32(position_offset + GLYPH_POSITION_Y_OFFSET_OFFSET)
 
-      count = [info_length_ptr.read_uint, position_length_ptr.read_uint].min
-      return self if count.zero?
+          i += 1
+        end
+      end
 
-      i = 0
-      while i < count
-        info_offset = i * GLYPH_INFO_SIZE
-        position_offset = i * GLYPH_POSITION_SIZE
+      self
+    end
 
-        yield infos_ptr.get_uint32(info_offset + GLYPH_INFO_CODEPOINT_OFFSET),
-              infos_ptr.get_uint32(info_offset + GLYPH_INFO_CLUSTER_OFFSET),
-              positions_ptr.get_int32(position_offset + GLYPH_POSITION_X_ADVANCE_OFFSET),
-              positions_ptr.get_int32(position_offset + GLYPH_POSITION_Y_ADVANCE_OFFSET),
-              positions_ptr.get_int32(position_offset + GLYPH_POSITION_X_OFFSET_OFFSET),
-              positions_ptr.get_int32(position_offset + GLYPH_POSITION_Y_OFFSET_OFFSET)
+    # Iterates over shaped glyph data and yields the next distinct cluster without allocating
+    # GlyphInfo/GlyphPosition objects.
+    # @yield [glyph_id, cluster, next_cluster, x_advance, y_advance, x_offset, y_offset]
+    # @return [Enumerator, self]
+    def each_glyph_with_clusters
+      return enum_for(__method__) { length } unless block_given?
 
-        i += 1
+      with_glyph_data do |infos_ptr, positions_ptr, count|
+        i = 0
+        while i < count
+          info_offset = i * GLYPH_INFO_SIZE
+          cluster = infos_ptr.get_uint32(info_offset + GLYPH_INFO_CLUSTER_OFFSET)
+          next_cluster = nil
+
+          next_run_index = i + 1
+          while next_run_index < count
+            next_cluster_offset = (next_run_index * GLYPH_INFO_SIZE) + GLYPH_INFO_CLUSTER_OFFSET
+            candidate_cluster = infos_ptr.get_uint32(next_cluster_offset)
+            if candidate_cluster != cluster
+              next_cluster = candidate_cluster
+              break
+            end
+
+            next_run_index += 1
+          end
+
+          while i < next_run_index
+            info_offset = i * GLYPH_INFO_SIZE
+            position_offset = i * GLYPH_POSITION_SIZE
+
+            yield infos_ptr.get_uint32(info_offset + GLYPH_INFO_CODEPOINT_OFFSET),
+                  cluster,
+                  next_cluster,
+                  positions_ptr.get_int32(position_offset + GLYPH_POSITION_X_ADVANCE_OFFSET),
+                  positions_ptr.get_int32(position_offset + GLYPH_POSITION_Y_ADVANCE_OFFSET),
+                  positions_ptr.get_int32(position_offset + GLYPH_POSITION_X_OFFSET_OFFSET),
+                  positions_ptr.get_int32(position_offset + GLYPH_POSITION_Y_OFFSET_OFFSET)
+
+            i += 1
+          end
+        end
       end
 
       self
@@ -533,6 +571,20 @@ module HarfBuzz
     end
 
     private
+
+    def with_glyph_data
+      info_length_ptr = FFI::MemoryPointer.new(:uint)
+      infos_ptr = C.hb_buffer_get_glyph_infos(@ptr, info_length_ptr)
+      position_length_ptr = FFI::MemoryPointer.new(:uint)
+      positions_ptr = C.hb_buffer_get_glyph_positions(@ptr, position_length_ptr)
+
+      return if infos_ptr.null? || positions_ptr.null?
+
+      count = [info_length_ptr.read_uint, position_length_ptr.read_uint].min
+      return if count.zero?
+
+      yield infos_ptr, positions_ptr, count
+    end
 
     def register_finalizer
       return if instance_variable_defined?(:@borrowed) && @borrowed
