@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shape text with HarfBuzz | harfbuzz-ruby</title>
+  <meta name="description" content="Ruby bindings for HarfBuzz text shaping engine.">
+  <link rel="icon" href="./gem.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header>
+  <nav aria-label="Project">
+    <a class="brand" href="./"><img src="./gem.svg" width="36" height="36" alt="">harfbuzz-ruby</a>
+    <a href="./reference/">Reference Guide</a><a href="https://github.com/ydah/harfbuzz-ruby">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+<main>
+  <div class="intro">
+    <h1>Shape text with HarfBuzz</h1>
+    <p>Ruby bindings for HarfBuzz text shaping engine.</p>
+    <div class="actions">
+      <a class="primary" href="#start">Get started <span aria-hidden="true">→</span></a>
+      <a href="./reference/">Reference Guide</a>
+    </div>
+  </div>
+  <div class="start" id="start">
+    <section>
+      <h2>Quick start</h2>
+      <p>Install from RubyGems with Ruby ≥ 3.1.0.</p>
+      <pre><code>gem install harfbuzz-ruby</code></pre>
+      <a href="https://github.com/ydah/harfbuzz-ruby#requirements">Requirements on GitHub</a>
+      <a href="https://rubygems.org/gems/harfbuzz-ruby">Releases on RubyGems</a>
+    </section>
+    <section class="example">
+      <h2>Example <small>Ruby</small></h2>
+      <pre tabindex="0"><code>require "harfbuzz"
+
+result = HarfBuzz.shape_text("Hello, World!", font_path: "/path/to/font.ttf")
+result.each do |info, pos|
+  puts "glyph=#{info.glyph_id} x_advance=#{pos.x_advance}"
+end
+puts "Total advance: #{result.total_advance.first}"</code></pre>
+      <a href="https://github.com/ydah/harfbuzz-ruby#usage">View example on main <span aria-hidden="true">↗</span></a>
+    </section>
+  </div>
+</main>
+<footer>
+  <a href="https://rubygems.org/gems/harfbuzz-ruby">RubyGems</a>
+  <a href="https://github.com/ydah/harfbuzz-ruby#readme">README</a>
+  <a href="https://github.com/ydah/harfbuzz-ruby/issues">Issues</a>
+</footer>
+</body>
+</html>
