@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80">
-  <title>harfbuzz-ruby</title>
-  <path fill="#5821a6" d="M22 4h36l19 23-6 33-31 18L9 60 3 27Z"/>
-  <path fill="#5b3bd8" d="M3 27 22 4h36l19 23-37-12Z"/>
-  <path fill="#54187b" d="M9 60 3 27l15 28 22 23Z"/>
-  <path fill="#5b29d1" d="m71 60 6-33-15 28-22 23Z"/>
-  <path d="M25 34v-8h30v8 M40 26v28 M33 54h14" fill="none" stroke="white" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" stroke-linecap="round" stroke-linejoin="round">
+  <title>harfbuzz-ruby — A bee carrying a ligature</title>
+  <g transform="rotate(-24 36 28)"><ellipse fill="#77CDDD" cx="36" cy="28" rx="15" ry="22"/></g>
+  <g transform="rotate(24 64 28)"><ellipse fill="#B3E9F0" cx="64" cy="28" rx="15" ry="22"/></g>
+  <path fill="#2E456A" d="M11 59 2 48 20 50C26 30 78 30 83 50Q97 76 57 83 22 86 11 59Z"/>
+  <path stroke="#FFBB38" stroke-width="10" fill="none" d="M30 46Q24 61 34 74M52 42Q45 57 54 77"/>
+  <ellipse fill="#FFFFFF" cx="72" cy="55" rx="5" ry="5"/>
 </svg>
