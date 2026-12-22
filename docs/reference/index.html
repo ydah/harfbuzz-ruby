@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reference Guide | harfbuzz-ruby</title>
+  <meta name="description" content="Ruby bindings for HarfBuzz text shaping engine.">
+  <link rel="icon" href="../gem.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header>
+  <nav aria-label="Project">
+    <a class="brand" href="../"><img src="../gem.svg" width="36" height="36" alt="">harfbuzz-ruby</a>
+    <a href="https://github.com/ydah/harfbuzz-ruby">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+<main class="manual">
+  <aside><details open><summary>On this page</summary>
+<a href="#requirements">Requirements</a>
+<a href="#usage">Usage</a>
+<a href="#examples">Examples</a>
+<a href="#api-overview">API Overview</a>
+<a href="#references">References</a>
+</details></aside>
+  <article>
+    <h1>Reference Guide</h1>
+    <p>Examples and options from the <a href="https://github.com/ydah/harfbuzz-ruby#readme">harfbuzz-ruby README on main</a>. Check the <a href="https://rubygems.org/gems/harfbuzz-ruby">published version</a> for release availability.</p>
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li>Ruby 3.1+</li>
+<li>HarfBuzz C library installed on your system</li>
+<li>Supported platforms:
+<ul>
+<li>macOS (Homebrew)</li>
+<li>Ubuntu / Debian</li>
+<li>Fedora / RHEL</li>
+<li>Alpine</li>
+</ul>
+</li>
+</ul>
+<h2 id="usage">Usage</h2>
+<h3>Basic Setup</h3>
+<pre><code class="language-ruby">require &quot;harfbuzz&quot;
+
+result = HarfBuzz.shape_text(&quot;Hello, World!&quot;, font_path: &quot;/path/to/font.ttf&quot;)
+result.each do |info, pos|
+  puts &quot;glyph=#{info.glyph_id} x_advance=#{pos.x_advance}&quot;
+end
+puts &quot;Total advance: #{result.total_advance.first}&quot;
+</code></pre>
+<h3>Text Shaping Example</h3>
+<pre><code class="language-ruby">require &quot;harfbuzz&quot;
+
+# Load font
+blob = HarfBuzz::Blob.from_file!(&quot;/path/to/font.ttf&quot;)
+face = HarfBuzz::Face.new(blob, 0)
+font = HarfBuzz::Font.new(face)
+
+# Create buffer and add text
+text = &quot;Hello, World!&quot;
+buffer = HarfBuzz::Buffer.new
+buffer.add_utf8(text)
+buffer.guess_segment_properties
+
+# Shape
+HarfBuzz.shape(font, buffer)
+
+# Read results without allocating GlyphInfo/GlyphPosition wrappers
+last_cluster = nil
+buffer.each_glyph_with_clusters do |glyph_id, cluster, next_cluster, x_advance, _y_advance, x_offset, _y_offset|
+  source = cluster == last_cluster ? &quot;&quot; : text.byteslice(cluster...(next_cluster || text.bytesize))
+  puts &quot;glyph_id=#{glyph_id} source=#{source.inspect} cluster=#{cluster} next_cluster=#{next_cluster} &quot; \
+       &quot;x_advance=#{x_advance} x_offset=#{x_offset}&quot;
+  last_cluster = cluster
+end
+</code></pre>
+<p><code>Buffer#each_glyph</code> yields the original six values. <code>Buffer#each_glyph_with_clusters</code> adds <code>next_cluster</code> as the third value; it is the next distinct cluster in glyph order, or <code>nil</code> for the last cluster.</p>
+<h3>Shaping with Features</h3>
+<pre><code class="language-ruby">features = [
+  HarfBuzz::Feature.from_string(&quot;liga&quot;),    # enable ligatures
+  HarfBuzz::Feature.from_string(&quot;-kern&quot;),   # disable kerning
+]
+HarfBuzz.shape(font, buffer, features)
+
+# Or use a hash
+features = HarfBuzz::Feature.from_hash(liga: true, kern: false, smcp: 2)
+HarfBuzz.shape(font, buffer, features)
+</code></pre>
+<h3>Variable Fonts</h3>
+<pre><code class="language-ruby">font = HarfBuzz::Font.new(face)
+
+# Set weight=700 and width=75
+variations = [
+  HarfBuzz::Variation.from_string(&quot;wght=700&quot;),
+  HarfBuzz::Variation.from_string(&quot;wdth=75&quot;),
+]
+font.variations = variations
+</code></pre>
+<h3>Glyph Outline Extraction</h3>
+<pre><code class="language-ruby">draw = HarfBuzz::DrawFuncs.new
+
+path_commands = []
+draw.on_move_to      { |x, y, _|        path_commands &lt;&lt; &quot;M #{x},#{y}&quot; }
+draw.on_line_to      { |x, y, _|        path_commands &lt;&lt; &quot;L #{x},#{y}&quot; }
+draw.on_quadratic_to { |cx, cy, x, y, _| path_commands &lt;&lt; &quot;Q #{cx},#{cy} #{x},#{y}&quot; }
+draw.on_cubic_to     { |c1x, c1y, c2x, c2y, x, y, _|
+                        path_commands &lt;&lt; &quot;C #{c1x},#{c1y} #{c2x},#{c2y} #{x},#{y}&quot; }
+draw.on_close_path   { |_|              path_commands &lt;&lt; &quot;Z&quot; }
+draw.make_immutable!
+
+font.draw_glyph(36, draw)
+puts path_commands.join(&quot; &quot;)
+</code></pre>
+<h3>Font Subsetting</h3>
+<pre><code class="language-ruby">input = HarfBuzz::Subset::Input.new
+
+unicode_set = input.unicode_set
+&quot;Hello&quot;.each_codepoint { |cp| unicode_set.add(cp) }
+
+subsetted_face = HarfBuzz::Subset.subset(face, input)
+puts &quot;Subsetted glyph count: #{subsetted_face.glyph_count}&quot;
+</code></pre>
+<h2 id="examples">Examples</h2>
+<p>See the <code>examples/</code> directory for more complete examples:</p>
+<ul>
+<li><code>basic_shaping.rb</code> - Basic text shaping</li>
+<li><code>glyph_outlines.rb</code> - Glyph outline extraction</li>
+<li><code>opentype_features.rb</code> - OpenType feature queries</li>
+<li><code>variable_fonts.rb</code> - Variable font axis manipulation</li>
+<li><code>render_svg.rb</code> - Render shaped text to SVG and open in browser</li>
+<li><code>render_waterfall.rb</code> - Variable font weight waterfall (HTML + SVG)</li>
+</ul>
+<p>Run an example:</p>
+<pre><code class="language-bash">bundle exec ruby examples/basic_shaping.rb
+</code></pre>
+<p>Rendering examples generate SVG/HTML and open them in the default browser:</p>
+<pre><code class="language-bash">bundle exec ruby examples/render_svg.rb &quot;Hello, HarfBuzz!&quot;
+bundle exec ruby examples/render_waterfall.rb /path/to/variable_font.ttf
+</code></pre>
+<h2 id="api-overview">API Overview</h2>
+<h3>Core Objects</h3>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HarfBuzz::Blob</code></td>
+<td>Binary data container for font files</td>
+</tr>
+<tr>
+<td><code>HarfBuzz::Face</code></td>
+<td>Font face (typeface + index)</td>
+</tr>
+<tr>
+<td><code>HarfBuzz::Font</code></td>
+<td>Font instance with metrics and scale</td>
+</tr>
+<tr>
+<td><code>HarfBuzz::Buffer</code></td>
+<td>Text buffer for shaping input/output</td>
+</tr>
+</tbody>
+</table>
+<h3>Shaping</h3>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HarfBuzz::Feature</code></td>
+<td>OpenType feature toggle</td>
+</tr>
+<tr>
+<td><code>HarfBuzz::Variation</code></td>
+<td>Variable font axis setting</td>
+</tr>
+<tr>
+<td><code>HarfBuzz::ShapePlan</code></td>
+<td>Reusable shaping plan</td>
+</tr>
+<tr>
+<td><code>HarfBuzz::ShapingResult</code></td>
+<td>Shaped text result with glyph info</td>
+</tr>
+<tr>
+<td><code>HarfBuzz::GlyphInfo</code></td>
+<td>Glyph ID and cluster info</td>
+</tr>
+<tr>
+<td><code>HarfBuzz::GlyphPosition</code></td>
+<td>Glyph advance and offset</td>
+</tr>
+</tbody>
+</table>
+<h3>Drawing &amp; Color</h3>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HarfBuzz::DrawFuncs</code></td>
+<td>Glyph outline extraction callbacks</td>
+</tr>
+<tr>
+<td><code>HarfBuzz::PaintFuncs</code></td>
+<td>Color font paint callbacks</td>
+</tr>
+</tbody>
+</table>
+<h3>OpenType</h3>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HarfBuzz::OT::Layout</code></td>
+<td>GSUB/GPOS script, language, and feature queries</td>
+</tr>
+<tr>
+<td><code>HarfBuzz::OT::Var</code></td>
+<td>Variable font axis and instance queries</td>
+</tr>
+<tr>
+<td><code>HarfBuzz::OT::Metrics</code></td>
+<td>Font metrics (x-height, cap-height, etc.)</td>
+</tr>
+<tr>
+<td><code>HarfBuzz::OT::Name</code></td>
+<td>Name table access</td>
+</tr>
+<tr>
+<td><code>HarfBuzz::OT::Color</code></td>
+<td>Color palette and COLR queries</td>
+</tr>
+<tr>
+<td><code>HarfBuzz::OT::Math</code></td>
+<td>Math table queries</td>
+</tr>
+<tr>
+<td><code>HarfBuzz::OT::Meta</code></td>
+<td>Metadata queries</td>
+</tr>
+</tbody>
+</table>
+<h3>Subsetting</h3>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HarfBuzz::Subset</code></td>
+<td>Font subsetting API</td>
+</tr>
+<tr>
+<td><code>HarfBuzz::Set</code></td>
+<td>Integer set for codepoints/glyphs</td>
+</tr>
+<tr>
+<td><code>HarfBuzz::Map</code></td>
+<td>Integer-to-integer mapping</td>
+</tr>
+</tbody>
+</table>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://harfbuzz.github.io/">HarfBuzz Documentation</a></li>
+<li><a href="https://github.com/harfbuzz/harfbuzz">HarfBuzz GitHub</a></li>
+<li><a href="https://learn.microsoft.com/en-us/typography/opentype/spec/">OpenType Specification</a></li>
+</ul>
+  </article>
+</main>
+<footer>
+  <a href="https://rubygems.org/gems/harfbuzz-ruby">RubyGems</a>
+  <a href="https://github.com/ydah/harfbuzz-ruby#readme">README</a>
+  <a href="https://github.com/ydah/harfbuzz-ruby/issues">Issues</a>
+</footer>
+</body>
+</html>

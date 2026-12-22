@@ -1,4 +1,17 @@
-# HarfBuzz Ruby [![Gem Version](https://badge.fury.io/rb/harfbuzz-ruby.svg)](https://badge.fury.io/rb/harfbuzz-ruby) [![CI](https://github.com/ydah/harfbuzz-ruby/actions/workflows/main.yml/badge.svg)](https://github.com/ydah/harfbuzz-ruby/actions/workflows/main.yml)
+<h1 align="center">
+  <a href="https://ydah.github.io/harfbuzz-ruby/"><img src="docs/gem.svg" width="80" alt=""></a><br>
+  harfbuzz-ruby
+</h1>
+
+<p align="center">
+  <a href="https://rubygems.org/gems/harfbuzz-ruby"><img src="https://img.shields.io/gem/v/harfbuzz-ruby?style=flat-square&amp;label=gem&amp;color=319e8c&amp;logo=rubygems&amp;logoColor=white" alt="RubyGems version"></a>
+  <a href="https://rubygems.org/gems/harfbuzz-ruby"><img src="https://img.shields.io/badge/Ruby-3.1%2B-cc342d?style=flat-square&amp;logo=ruby&amp;logoColor=white" alt="Ruby &gt;= 3.1.0"></a>
+  <a href="https://github.com/ydah/harfbuzz-ruby/actions/workflows/main.yml"><img src="https://img.shields.io/github/actions/workflow/status/ydah/harfbuzz-ruby/main.yml?style=flat-square&amp;branch=main&amp;label=CI" alt="CI status"></a>
+</p>
+
+<p align="center">
+  <a href="https://ydah.github.io/harfbuzz-ruby/">Website</a> · <a href="https://ydah.github.io/harfbuzz-ruby/reference/">Reference Guide</a> · <a href="#features">Features</a> · <a href="#installation">Installation</a> · <a href="#usage">Usage</a> · <a href="#examples">Examples</a>
+</p>
 
 Ruby bindings for [HarfBuzz](https://harfbuzz.github.io/) text shaping engine.
 
